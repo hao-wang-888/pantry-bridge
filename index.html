@@ -1,0 +1,98 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PantryBridge — an open agentic website</title>
+<link rel="agent-manifest" href="agent-manifest.json">
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#f6f7f4;color:#1c2a1e}
+header{background:#1e5c3a;color:#fff;padding:28px 20px}main{max-width:880px;margin:auto;padding:20px}
+.card{background:#fff;border-radius:14px;padding:18px;margin:16px 0;box-shadow:0 2px 10px #0001}
+button{background:#1e5c3a;color:#fff;border:0;border-radius:9px;padding:10px 16px;cursor:pointer}
+button.ghost{background:#e7efe9;color:#1e5c3a}input,select{padding:10px;border:1px solid #cbd5cc;border-radius:9px}
+#log{white-space:pre-wrap;background:#0f1f16;color:#d8f3e0;border-radius:12px;padding:14px;min-height:150px;font:14px/1.55 ui-monospace,monospace}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row input{flex:1;min-width:220px}
+.badge{display:inline-block;background:#e7efe9;border-radius:99px;padding:2px 10px;margin:2px;font-size:13px}
+dialog{border:0;border-radius:14px;padding:22px;max-width:420px}
+</style></head><body>
+<header><h1>🥦 PantryBridge</h1>
+<p>A neighborhood food pantry that any visitor — or any visitor's agent — can talk to.
+Published as an <b>open agentic website</b>: machine-readable agent network, browser runtime, your choice of model.</p>
+<p><span class="badge">agent-manifest.json</span><span class="badge">pantry_bridge.network.json</span><span class="badge">runtime/runtime.js</span><span class="badge">BYOK optional</span></p></header>
+<main>
+<section class="card"><h2>Ask the pantry</h2>
+<div class="row"><input id="q" placeholder="Try: What vegan food do you have today?" aria-label="Ask the pantry">
+<button id="ask">Ask</button></div>
+<p><button class="ghost" data-q="What gluten-free food is available?">Gluten-free?</button>
+<button class="ghost" data-q="I want to volunteer, what shifts are open?">Volunteer shifts</button>
+<button class="ghost" data-q="Book me a pickup slot">Pickup slot</button></p>
+<div id="log" aria-live="polite">Loading agent network…</div>
+<div id="slots" class="row" style="margin-top:10px"></div></section>
+
+<section class="card"><h2>⚙ AI model settings (optional, bring your own key)</h2>
+<p>No key needed: the grounded router answers from the pantry's published data.
+If you add an OpenAI-compatible endpoint, your browser uses <i>your</i> key only to route
+requests; facts still come from site actions. The pantry never pays for model calls and never sees your key.</p>
+<div class="row"><input id="ep" placeholder="https://api.openai.com/v1"><input id="model" placeholder="model (optional)">
+<input id="key" type="password" placeholder="your API key"><button id="save">Save &amp; start</button></div></section>
+
+<section class="card"><h2>For other agents</h2>
+<p>Fetch <a href="agent-manifest.json">agent-manifest.json</a>, then
+<a href="pantry_bridge.network.json">pantry_bridge.network.json</a>. Front agent:
+<code>front_desk</code> → <code>inventory_agent</code> / <code>volunteer_agent</code> / <code>pickup_agent</code>.
+Read actions run freely; the write action (<code>request_pickup</code>) always asks the human to confirm first.</p></section>
+</main>
+<dialog id="confirm"><h3>Confirm pickup request</h3><p id="confirmText"></p>
+<div class="row"><button id="yes">Confirm (demo)</button><button class="ghost" id="no">Cancel</button></div></dialog>
+
+<script type="module">
+import { loadNetwork, createRuntime } from "./runtime/runtime.js";
+const log = document.getElementById("log");
+const data = await (await fetch("data.json")).json();
+const orders = []; // page memory only; demo
+const actions = {
+  async search_inventory({ keyword = "", tag = null }) {
+    return data.inventory.filter(i =>
+      (!tag || i.tags.includes(tag)) &&
+      (!keyword || i.item.toLowerCase().includes(keyword.split(" ").filter(w => w.length > 2)[0] || "")));
+  },
+  async list_shifts() { return data.shifts; },
+  async list_slots() { return data.slots; },
+  async request_pickup(slot) { orders.push({ slot, at: new Date().toISOString() }); return orders.length; }
+};
+const network = await loadNetwork();
+let llm = null;
+let rt = createRuntime({ network, actions, llm });
+log.textContent = `Network "${network.metadata.name}" loaded. Front agent: ${network.metadata.front_agent}.\n` +
+  `Pantry: ${data.pantry.name}, ${data.pantry.hours}. ${data.pantry.note}\nAsk me about food, volunteering, or pickup.`;
+async function ask(text) {
+  if (!text.trim()) return;
+  log.textContent += `\n\nYou: ${text}`;
+  const r = await rt.ask(text);
+  log.textContent += `\n[${r.trace.map(t => t.from + " → " + t.to).join(", ")}]\n${r.agent}: ${r.text}`;
+  const box = document.getElementById("slots"); box.innerHTML = "";
+  if (r.needsConfirmation) for (const s of r.slots) {
+    const b = document.createElement("button"); b.className = "ghost"; b.textContent = s;
+    b.onclick = () => {
+      document.getElementById("confirmText").textContent =
+        `Request pickup at ${s}? Demo only — stored in this page's memory, no real order, no payment.`;
+      const d = document.getElementById("confirm"); d.showModal();
+      document.getElementById("yes").onclick = async () => {
+        const n = await actions.request_pickup(s); d.close();
+        log.textContent += `\npickup_agent: Confirmed demo request #${n} for ${s}. Show this screen at the door.`;
+      };
+      document.getElementById("no").onclick = () => d.close();
+    };
+    box.appendChild(b);
+  }
+  log.scrollTop = log.scrollHeight;
+}
+document.getElementById("ask").onclick = () => ask(document.getElementById("q").value);
+document.getElementById("q").addEventListener("keydown", e => { if (e.key === "Enter") ask(e.target.value); });
+document.querySelectorAll("[data-q]").forEach(b => b.onclick = () => ask(b.dataset.q));
+document.getElementById("save").onclick = () => {
+  llm = { endpoint: document.getElementById("ep").value.trim(),
+          model: document.getElementById("model").value.trim(),
+          key: document.getElementById("key").value.trim() };
+  rt = createRuntime({ network, actions, llm });
+  log.textContent += "\n[settings] BYOK routing enabled. Your key stays in this tab.";
+};
+</script></body></html>
