@@ -1,1 +1,52 @@
-{"metadata":{"description":"Multi-agent network for a neighborhood food pantry: front desk delegates to inventory, volunteer, and pickup agents. All answers are grounded in the site's published dataset via site actions.","front_agent":"front_desk","name":"pantry_bridge"},"tools":[{"function":{"description":"Greets visitors, understands the request, and delegates to specialist agents. Never invents inventory, shifts, or slots."},"instructions":"Route food questions to inventory_agent, volunteering to volunteer_agent, and pickup requests to pickup_agent. If the site cannot do something (payments, home delivery, medical advice), say so plainly.","name":"front_desk","tools":["inventory_agent","volunteer_agent","pickup_agent"]},{"function":{"description":"Answers what food is available today, with dietary tags (vegan, gluten-free, halal, low-sodium)."},"instructions":"Use only the search_inventory site action results. Report quantities as shown; warn when stock is low.","name":"inventory_agent","tools":["website_search_inventory"]},{"function":{"description":"Lists open volunteer shifts and what each role involves."},"instructions":"Use only the list_shifts site action results.","name":"volunteer_agent","tools":["website_list_shifts"]},{"function":{"description":"Requests a pickup slot for a visitor after explicit confirmation."},"instructions":"Collect name, slot, and household size. Show a confirmation summary before calling request_pickup. This is a demo: no real order is placed.","name":"pickup_agent","tools":["website_request_pickup"]}]}
+{
+  "metadata": {
+    "description": "Multi-agent network for a neighborhood food pantry: front desk delegates to inventory, volunteer, and pickup agents. All answers are grounded in the site's published dataset via site actions.",
+    "front_agent": "front_desk",
+    "name": "pantry_bridge"
+  },
+  "tools": [
+    {
+      "function": {
+        "description": "Greets visitors, understands the request, and delegates to specialist agents. Never invents inventory, shifts, or slots."
+      },
+      "instructions": "Route food questions to inventory_agent, volunteering to volunteer_agent, and pickup requests to pickup_agent. If the site cannot do something (payments, home delivery, medical advice), say so plainly.",
+      "name": "front_desk",
+      "tools": [
+        "inventory_agent",
+        "volunteer_agent",
+        "pickup_agent"
+      ]
+    },
+    {
+      "function": {
+        "description": "Answers what food is available today, with dietary tags (vegan, gluten-free, halal, low-sodium)."
+      },
+      "instructions": "Use only the search_inventory site action results. Report quantities as shown; warn when stock is low.",
+      "name": "inventory_agent",
+      "tools": [
+        "website_search_inventory"
+      ]
+    },
+    {
+      "function": {
+        "description": "Lists open volunteer shifts and what each role involves."
+      },
+      "instructions": "Use only the list_shifts site action results.",
+      "name": "volunteer_agent",
+      "tools": [
+        "website_list_shifts"
+      ]
+    },
+    {
+      "function": {
+        "description": "Requests a pickup slot for a visitor after explicit confirmation."
+      },
+      "instructions": "Collect name, slot, and household size. Show a confirmation summary before calling request_pickup. This is a demo: no real order is placed.",
+      "name": "pickup_agent",
+      "tools": [
+        "website_list_slots",
+        "website_request_pickup"
+      ]
+    }
+  ]
+}

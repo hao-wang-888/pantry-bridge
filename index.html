@@ -1,83 +1,159 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PantryBridge — an open agentic website</title>
+<meta name="description" content="A neighborhood food pantry published as an open agentic website: grounded answers, human-confirmed writes, BYOK optional.">
 <link rel="agent-manifest" href="agent-manifest.json">
 <style>
-body{font-family:system-ui,sans-serif;margin:0;background:#f6f7f4;color:#1c2a1e}
-header{background:#1e5c3a;color:#fff;padding:28px 20px}main{max-width:880px;margin:auto;padding:20px}
-.card{background:#fff;border-radius:14px;padding:18px;margin:16px 0;box-shadow:0 2px 10px #0001}
-button{background:#1e5c3a;color:#fff;border:0;border-radius:9px;padding:10px 16px;cursor:pointer}
-button.ghost{background:#e7efe9;color:#1e5c3a}input,select{padding:10px;border:1px solid #cbd5cc;border-radius:9px}
-#log{white-space:pre-wrap;background:#0f1f16;color:#d8f3e0;border-radius:12px;padding:14px;min-height:150px;font:14px/1.55 ui-monospace,monospace}
-.row{display:flex;gap:8px;flex-wrap:wrap}.row input{flex:1;min-width:220px}
-.badge{display:inline-block;background:#e7efe9;border-radius:99px;padding:2px 10px;margin:2px;font-size:13px}
-dialog{border:0;border-radius:14px;padding:22px;max-width:420px}
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;margin:0;background:#f2f6f0;color:#1c2a1e}
+header{background:linear-gradient(135deg,#14532d,#1e7a46);color:#fff;padding:34px 20px}
+header h1{margin:0 0 8px;font-size:40px}main{max-width:920px;margin:auto;padding:20px}
+.card{background:#fff;border-radius:16px;padding:20px;margin:16px 0;box-shadow:0 4px 18px #14532d14}
+button{background:#1e5c3a;color:#fff;border:0;border-radius:10px;padding:11px 17px;cursor:pointer;font-weight:600}
+button:hover{filter:brightness(1.12)}button.ghost{background:#e7efe9;color:#1e5c3a}
+button.chip[aria-pressed="true"]{background:#1e5c3a;color:#fff}
+input,select{padding:11px;border:1px solid #cbd5cc;border-radius:10px;font:inherit}
+#log{white-space:pre-wrap;background:#0f1f16;color:#d8f3e0;border-radius:14px;padding:16px;min-height:170px;max-height:420px;overflow:auto;font:14px/1.6 ui-monospace,monospace}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row input{flex:1;min-width:200px}
+.badge{display:inline-block;background:#ffffff2b;border-radius:99px;padding:3px 11px;margin:2px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.item{border:1px solid #e2eadf;border-radius:12px;padding:12px}.item b{display:block}
+.item .qty{font-size:22px;font-weight:800;color:#1e5c3a}.low{color:#b45309;font-weight:700}
+.tag{background:#e7efe9;border-radius:99px;padding:1px 8px;font-size:12px;margin:1px;display:inline-block}
+dialog{border:0;border-radius:16px;padding:24px;max-width:440px;width:92vw}dialog::backdrop{background:#0008}
+dialog label{display:block;margin:10px 0 4px;font-weight:600}dialog input{width:100%}
+.trace{font-size:13px;color:#47614e}code{background:#eef3ec;padding:1px 6px;border-radius:6px}
+:focus-visible{outline:3px solid #37e0a0;outline-offset:2px}
 </style></head><body>
 <header><h1>🥦 PantryBridge</h1>
 <p>A neighborhood food pantry that any visitor — or any visitor's agent — can talk to.
-Published as an <b>open agentic website</b>: machine-readable agent network, browser runtime, your choice of model.</p>
-<p><span class="badge">agent-manifest.json</span><span class="badge">pantry_bridge.network.json</span><span class="badge">runtime/runtime.js</span><span class="badge">BYOK optional</span></p></header>
+Published as an <b>open agentic website</b>: machine-readable agent network, browser runtime, your choice of model. The pantry never pays for model calls.</p>
+<p><span class="badge">agent-manifest.json</span><span class="badge">pantry_bridge.network.json</span><span class="badge">runtime/runtime.js</span><span class="badge">BYOK optional</span><span class="badge">demo data</span></p></header>
 <main>
 <section class="card"><h2>Ask the pantry</h2>
-<div class="row"><input id="q" placeholder="Try: What vegan food do you have today?" aria-label="Ask the pantry">
+<div class="row"><input id="q" placeholder="Try: What vegan and gluten-free food do you have?" aria-label="Ask the pantry">
 <button id="ask">Ask</button></div>
-<p><button class="ghost" data-q="What gluten-free food is available?">Gluten-free?</button>
+<p class="row" id="chips" aria-label="Dietary filters"></p>
+<p class="row">
+<button class="ghost" data-q="What gluten-free food is available?">Gluten-free?</button>
+<button class="ghost" data-q="Do you have rice or lentils?">Rice / lentils</button>
 <button class="ghost" data-q="I want to volunteer, what shifts are open?">Volunteer shifts</button>
-<button class="ghost" data-q="Book me a pickup slot">Pickup slot</button></p>
+<button class="ghost" data-q="Book me a pickup slot">Pickup slot</button>
+<button class="ghost" data-q="Can you deliver to my home?">Delivery?</button>
+<button class="ghost" data-q="Where are you and when are you open?">Hours &amp; address</button></p>
 <div id="log" aria-live="polite">Loading agent network…</div>
 <div id="slots" class="row" style="margin-top:10px"></div></section>
+
+<section class="card"><h2>Today's shelves <span class="trace">(same published dataset the agents read)</span></h2>
+<div class="grid" id="shelves"></div></section>
 
 <section class="card"><h2>⚙ AI model settings (optional, bring your own key)</h2>
 <p>No key needed: the grounded router answers from the pantry's published data.
 If you add an OpenAI-compatible endpoint, your browser uses <i>your</i> key only to route
-requests; facts still come from site actions. The pantry never pays for model calls and never sees your key.</p>
-<div class="row"><input id="ep" placeholder="https://api.openai.com/v1"><input id="model" placeholder="model (optional)">
-<input id="key" type="password" placeholder="your API key"><button id="save">Save &amp; start</button></div></section>
+requests; facts still come from site actions, so the model cannot invent inventory.
+The pantry never sees your key.</p>
+<div class="row"><input id="ep" placeholder="https://api.openai.com/v1" aria-label="Endpoint"><input id="model" placeholder="model (optional)" aria-label="Model">
+<input id="key" type="password" placeholder="your API key" aria-label="API key"><button id="save">Save &amp; start</button></div></section>
 
 <section class="card"><h2>For other agents</h2>
 <p>Fetch <a href="agent-manifest.json">agent-manifest.json</a>, then
 <a href="pantry_bridge.network.json">pantry_bridge.network.json</a>. Front agent:
 <code>front_desk</code> → <code>inventory_agent</code> / <code>volunteer_agent</code> / <code>pickup_agent</code>.
-Read actions run freely; the write action (<code>request_pickup</code>) always asks the human to confirm first.</p></section>
+Read actions (<code>search_inventory</code>, <code>list_shifts</code>, <code>list_slots</code>) run freely;
+the write action (<code>request_pickup</code>) always asks the human to confirm first.</p>
+<p><button class="ghost" id="copyAgent">Copy agent instructions</button> <span class="trace" id="copyMsg"></span></p></section>
 </main>
 <dialog id="confirm"><h3>Confirm pickup request</h3><p id="confirmText"></p>
+<label for="pname">Name</label><input id="pname" autocomplete="name" placeholder="e.g. Alex">
+<label for="phouse">Household size</label><input id="phouse" type="number" min="1" max="20" value="1">
+<p class="trace">Demo only — stored in this page's memory. No real order, no payment.</p>
 <div class="row"><button id="yes">Confirm (demo)</button><button class="ghost" id="no">Cancel</button></div></dialog>
 
 <script type="module">
-import { loadNetwork, createRuntime } from "./runtime/runtime.js";
+// Standalone-safe: when hosted, load the published JSON + runtime module.
+// When opened as a single file (file://) or if a fetch fails, fall back to
+// the embedded copy of the same demo dataset + a minimal grounded router,
+// so the page never dead-ends for a judge.
+const EMBEDDED_DATA = {"inventory":[{"item":"Rice 5kg bag","qty":42,"tags":["vegan","gluten-free","halal"]},{"item":"Lentils 1kg","qty":67,"tags":["vegan","gluten-free","halal","low-sodium"]},{"item":"Canned tomatoes","qty":8,"tags":["vegan","gluten-free"]},{"item":"Wholemeal bread","qty":25,"tags":["vegan"]},{"item":"Gluten-free pasta","qty":19,"tags":["vegan","gluten-free"]},{"item":"Chicken portions (frozen)","qty":14,"tags":["halal"]},{"item":"Eggs dozen","qty":31,"tags":["gluten-free"]},{"item":"Oat milk 1L","qty":5,"tags":["vegan","low-sodium"]},{"item":"Baby formula stage 1","qty":6,"tags":[]},{"item":"Fresh vegetables box","qty":22,"tags":["vegan","gluten-free","halal","low-sodium"]}],"pantry":{"address":"12 Demo Lane","hours":"Tue-Sat 09:00-17:00","name":"PantryBridge Demo Pantry","note":"Demo dataset for hackathon judging. No real food, orders, or payments."},"shifts":[{"role":"Intake greeter","spots":2,"when":"Sat 09:00-12:00"},{"role":"Shelf restocker","spots":3,"when":"Tue 13:00-16:00"},{"role":"Delivery bike rider","spots":1,"when":"Fri 10:00-13:00"},{"role":"Translator (Mandarin/English)","spots":2,"when":"Thu 09:00-11:00"}],"slots":["Today 10:00","Today 14:00","Tomorrow 10:00","Tomorrow 15:00"]};
+let data = EMBEDDED_DATA, network = { metadata: { name: "pantry_bridge", front_agent: "front_desk" } };
+let createRuntime = null, searchInventory = null, hosted = false;
+try {
+  const rt = await import("./runtime/runtime.js");
+  createRuntime = rt.createRuntime; searchInventory = rt.searchInventory;
+  network = await rt.loadNetwork();
+  data = await (await fetch("data.json")).json();
+  hosted = true;
+} catch (e) { /* embedded fallback below */ }
+if (!searchInventory) searchInventory = (inv, { tags = [] } = {}) =>
+  inv.filter(i => tags.every(t => i.tags.includes(t)));
 const log = document.getElementById("log");
-const data = await (await fetch("data.json")).json();
-const orders = []; // page memory only; demo
+const orders = [];
 const actions = {
-  async search_inventory({ keyword = "", tag = null }) {
-    return data.inventory.filter(i =>
-      (!tag || i.tags.includes(tag)) &&
-      (!keyword || i.item.toLowerCase().includes(keyword.split(" ").filter(w => w.length > 2)[0] || "")));
-  },
+  async search_inventory(args) { return searchInventory(data.inventory, args); },
   async list_shifts() { return data.shifts; },
   async list_slots() { return data.slots; },
-  async request_pickup(slot) { orders.push({ slot, at: new Date().toISOString() }); return orders.length; }
+  async request_pickup(slot, name, household) {
+    orders.push({ slot, name, household, at: new Date().toISOString() }); return orders.length; }
 };
-const network = await loadNetwork();
+function fallbackRuntime() { // minimal router, same grounded answers
+  const trace = [];
+  return { trace, async ask(text) {
+    const q = text.toLowerCase();
+    const agent = /volunteer|shift/.test(q) ? "volunteer_agent"
+      : /pickup|reserve|book|slot/.test(q) ? "pickup_agent" : "inventory_agent";
+    trace.push({ from: "front_desk", to: agent, via: "embedded-router" });
+    if (agent === "volunteer_agent") return { agent, trace: [...trace],
+      text: "Open volunteer shifts:\n" + data.shifts.map(s => `• ${s.role} — ${s.when} (${s.spots} spots)`).join("\n") };
+    if (agent === "pickup_agent") return { agent, trace: [...trace], needsConfirmation: true,
+      slots: data.slots, text: "Available pickup slots (demo): " + data.slots.join(", ") + ". Pick one below and confirm." };
+    const tags = ["vegan","gluten-free","halal","low-sodium"].filter(t => q.includes(t));
+    const found = searchInventory(data.inventory, { tags });
+    return { agent, trace: [...trace], items: found, text: found.length
+      ? "From today's inventory:\n" + found.map(i => `• ${i.item} — ${i.qty} left`).join("\n")
+      : "Nothing matching in today's inventory. I won't guess." };
+  } };
+}
 let llm = null;
-let rt = createRuntime({ network, actions, llm });
-log.textContent = `Network "${network.metadata.name}" loaded. Front agent: ${network.metadata.front_agent}.\n` +
-  `Pantry: ${data.pantry.name}, ${data.pantry.hours}. ${data.pantry.note}\nAsk me about food, volunteering, or pickup.`;
+let rt = createRuntime ? createRuntime({ network, actions, llm, pantry: data.pantry }) : fallbackRuntime();
+log.textContent = `Network "${network.metadata.name}" loaded${hosted ? "" : " (embedded demo copy)"}. Front agent: ${network.metadata.front_agent}.\n` +
+  `Pantry: ${data.pantry.name}, ${data.pantry.address}, ${data.pantry.hours}. ${data.pantry.note}\nAsk me about food, volunteering, or pickup.`;
+const shelves = document.getElementById("shelves");
+function renderShelves(items = data.inventory) {
+  shelves.innerHTML = items.map(i =>
+    `<div class="item"><b>${i.item}</b><span class="qty">${i.qty}</span> left ` +
+    (i.qty <= 8 ? `<span class="low">low stock</span>` : "") +
+    `<br>${i.tags.map(t => `<span class="tag">${t}</span>`).join("") || '<span class="tag">no tags</span>'}</div>`).join("")
+    || "<p>Nothing matches those filters today.</p>";
+}
+renderShelves();
+const activeTags = new Set();
+const chips = document.getElementById("chips");
+for (const t of ["vegan", "gluten-free", "halal", "low-sodium"]) {
+  const b = document.createElement("button"); b.className = "ghost chip"; b.textContent = t;
+  b.setAttribute("aria-pressed", "false");
+  b.onclick = () => { activeTags.has(t) ? activeTags.delete(t) : activeTags.add(t);
+    b.setAttribute("aria-pressed", String(activeTags.has(t)));
+    renderShelves(searchInventory(data.inventory, { tags: [...activeTags] })); };
+  chips.appendChild(b);
+}
 async function ask(text) {
   if (!text.trim()) return;
   log.textContent += `\n\nYou: ${text}`;
   const r = await rt.ask(text);
-  log.textContent += `\n[${r.trace.map(t => t.from + " → " + t.to).join(", ")}]\n${r.agent}: ${r.text}`;
+  const last = r.trace[r.trace.length - 1];
+  log.textContent += `\n[${last.from} → ${last.to} via ${last.via}]\n${r.agent}: ${r.text}`;
+  if (r.items) renderShelves(r.items);
   const box = document.getElementById("slots"); box.innerHTML = "";
   if (r.needsConfirmation) for (const s of r.slots) {
-    const b = document.createElement("button"); b.className = "ghost"; b.textContent = s;
+    const b = document.createElement("button"); b.className = "ghost"; b.textContent = "🕐 " + s;
     b.onclick = () => {
-      document.getElementById("confirmText").textContent =
-        `Request pickup at ${s}? Demo only — stored in this page's memory, no real order, no payment.`;
+      document.getElementById("confirmText").textContent = `Request pickup at ${s}?`;
       const d = document.getElementById("confirm"); d.showModal();
       document.getElementById("yes").onclick = async () => {
-        const n = await actions.request_pickup(s); d.close();
-        log.textContent += `\npickup_agent: Confirmed demo request #${n} for ${s}. Show this screen at the door.`;
+        const name = document.getElementById("pname").value.trim() || "Guest";
+        const household = Math.max(1, +document.getElementById("phouse").value || 1);
+        const n = await actions.request_pickup(s, name, household); d.close();
+        log.textContent += `\npickup_agent: Confirmed demo request #${n} for ${name} (household ${household}) at ${s}. Show this screen at the door.`;
+        log.scrollTop = log.scrollHeight;
       };
       document.getElementById("no").onclick = () => d.close();
     };
@@ -89,10 +165,21 @@ document.getElementById("ask").onclick = () => ask(document.getElementById("q").
 document.getElementById("q").addEventListener("keydown", e => { if (e.key === "Enter") ask(e.target.value); });
 document.querySelectorAll("[data-q]").forEach(b => b.onclick = () => ask(b.dataset.q));
 document.getElementById("save").onclick = () => {
+  if (!createRuntime) { log.textContent += "\n[settings] BYOK needs the hosted runtime; embedded demo keeps the grounded router."; return; }
   llm = { endpoint: document.getElementById("ep").value.trim(),
           model: document.getElementById("model").value.trim(),
           key: document.getElementById("key").value.trim() };
-  rt = createRuntime({ network, actions, llm });
+  rt = createRuntime({ network, actions, llm, pantry: data.pantry });
   log.textContent += "\n[settings] BYOK routing enabled. Your key stays in this tab.";
+};
+document.getElementById("copyAgent").onclick = async () => {
+  const base = location.href.replace(/index\.html$/, "");
+  const txt = `You are visiting an open agentic website. Fetch ${base}agent-manifest.json, ` +
+    `then the network definition it points to. Front agent: front_desk. ` +
+    `Read actions: search_inventory, list_shifts, list_slots. ` +
+    `Write action request_pickup requires explicit human confirmation. Demo data only.`;
+  try { await navigator.clipboard.writeText(txt);
+    document.getElementById("copyMsg").textContent = "Copied — paste it to your agent.";
+  } catch { document.getElementById("copyMsg").textContent = txt; }
 };
 </script></body></html>
